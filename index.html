@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Page Replacement Algorithm Simulator</title>
+    <meta name="description" content="A simulator for page replacement algorithms."/>
+    <meta property="og:title" content="Page Replacement Algorithm Simulator"/>
+    <meta property="og:description" content="A simulator for page replacement algorithms."/>
+    <meta property="og:url" content="https://example.com/"/>
+    <meta property="og:image" content="https://example.com/og.png"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            color: #fff;
+            font-family: 'Poppins', sans-serif;
+            min-height: 100vh;
+            width: 100%;
+            overflow-x: hidden;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            animation: fadeIn 1s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            color: #fff;
+            border: none;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.5s ease-in-out;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 95%;
+            width: 95%;
+            max-height: 90vh;
+            overflow-y: auto;
+            color: #333;
+            animation: slideIn 0.5s ease-in-out;
+        }
+        @media (min-width: 640px) {
+            .modal-content {
+                padding: 20px;
+                max-width: 90%;
+                width: 600px;
+            }
+        }
+        @keyframes slideIn {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .close-modal {
+            background: #ff4757;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .close-modal:hover {
+            background: #ff6b81;
+        }
+        /* Custom Dropdown Styling */
+        select {
+            appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        select:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        select option {
+            background: #6a11cb;
+            color: #fff;
+            padding: 10px;
+        }
+        select option:nth-child(1) { background: #6a11cb; }
+        select option:nth-child(2) { background: #2575fc; }
+        select option:nth-child(3) { background: #ff4757; }
+        select option:nth-child(4) { background: #2ed573; }
+        
+        .simulation-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            table-layout: auto;
+        }
+        .simulation-table th, .simulation-table td {
+            border: 1px solid #ddd;
+            padding: 4px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+        @media (min-width: 640px) {
+            .simulation-table th, .simulation-table td {
+                padding: 8px;
+                font-size: 1rem;
+            }
+        }
+        .simulation-table th {
+            background-color: rgba(0, 0, 0, 0.2);
+        }
+        .page-fault {
+            background-color: rgba(255, 71, 87, 0.3);
+        }
+        .page-hit {
+            background-color: rgba(46, 213, 115, 0.3);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+    <div class="card p-6 sm:p-8 max-w-full sm:max-w-xl md:max-w-2xl w-full mx-2 sm:mx-4 my-4 sm:my-8">
+        <div class="text-center mb-8">
+            <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold mt-2">Page Replacement Algorithm Simulator</h1>
+        </div>
+
+        <div class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <h2 class="text-base sm:text-lg">Select Algorithm</h2>
+                <select id="algorithm" class="w-full sm:w-1/2 p-2 bg-transparent border border-white rounded">
+                    <option value="FIFO">FIFO</option>
+                    <option value="LRU">LRU</option>
+                    <option value="OPT">Optimal</option>
+                </select>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <h2 class="text-base sm:text-lg">Enter Number of Frames</h2>
+                <input id="frames" class="w-full sm:w-1/2 p-2 bg-transparent border border-white rounded" type="number" min="1" max="10" value="3">
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <h2 class="text-base sm:text-lg">Enter Reference String (Separated by Spaces)</h2>
+                <textarea id="referenceString" class="w-full p-2 bg-transparent border border-white rounded resize-none" rows="2" placeholder="Enter page numbers separated by spaces">7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1</textarea>
+                <p class="text-xs text-white opacity-75">Example: 7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1</p>
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <h2 class="text-base sm:text-lg">Computation Outline</h2>
+                <div class="p-3 sm:p-4 bg-white bg-opacity-10 rounded text-xs sm:text-sm">
+                    <div class="grid grid-cols-2 gap-2">
+                        <p>Algorithm: <span id="outlineAlgorithm" class="font-bold">FIFO</span></p>
+                        <p>Frames: <span id="outlineFrames" class="font-bold">3</span></p>
+                    </div>
+                    <p class="mt-1">Reference Length: <span id="outlineLength" class="font-bold">20</span></p>
+                    <p class="mt-1 truncate">Reference: <span id="outlineReference" class="font-bold">7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1</span></p>
+                </div>
+            </div>
+
+            <p id="errorMessage" class="text-sm text-red-300 hidden"></p>
+
+            <div class="flex gap-4">
+                <button id="generateBtn" class="btn-primary flex-1 py-2 rounded-lg">Generate</button>
+                <button id="resetBtn" class="btn-secondary flex-1 py-2 rounded-lg">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pop-up Modal -->
+    <div id="resultModal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-xl sm:text-2xl font-bold mb-2 sm:mb-4">Simulation Result</h2>
+            <div class="mt-2 sm:mt-4 space-y-1 sm:space-y-2 text-sm sm:text-base">
+                <div class="grid grid-cols-2 gap-x-4 gap-y-1">
+                    <p>Algorithm: <span id="modalAlgorithm" class="font-bold"></span></p>
+                    <p>Frames: <span id="modalFrames" class="font-bold"></span></p>
+                    <p>Page Faults: <span id="modalFaults" class="font-bold"></span></p>
+                    <p>Hit Ratio: <span id="modalHitRatio" class="font-bold"></span></p>
+                </div>
+                <p class="mt-1 text-xs sm:text-sm truncate">Reference: <span id="modalReference" class="font-bold"></span></p>
+                <div class="flex gap-2 items-center mt-2">
+                    <div class="w-4 h-4 bg-red-300 bg-opacity-30"></div>
+                    <span class="text-xs">Page Fault (Miss)</span>
+                    <div class="w-4 h-4 bg-green-300 bg-opacity-30 ml-4"></div>
+                    <span class="text-xs">Page Hit</span>
+                </div>
+            </div>
+            
+            <div id="simulationTableContainer" class="mt-6 overflow-x-auto">
+                <!-- Simulation table will be inserted here -->
+            </div>
+            
+            <button id="closeModalBtn" class="close-modal mt-6">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const algorithmSelect = document.getElementById('algorithm');
+        const framesInput = document.getElementById('frames');
+        const referenceStringInput = document.getElementById('referenceString');
+        const generateBtn = document.getElementById('generateBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const errorMessage = document.getElementById('errorMessage');
+        const resultModal = document.getElementById('resultModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        
+        // Outline elements
+        const outlineAlgorithm = document.getElementById('outlineAlgorithm');
+        const outlineFrames = document.getElementById('outlineFrames');
+        const outlineReference = document.getElementById('outlineReference');
+        const outlineLength = document.getElementById('outlineLength');
+        
+        // Modal elements
+        const modalAlgorithm = document.getElementById('modalAlgorithm');
+        const modalFrames = document.getElementById('modalFrames');
+        const modalReference = document.getElementById('modalReference');
+        const modalFaults = document.getElementById('modalFaults');
+        const modalHitRatio = document.getElementById('modalHitRatio');
+        const modalMissRatio = document.getElementById('modalMissRatio');
+        const simulationTableContainer = document.getElementById('simulationTableContainer');
+
+        // Update outline when inputs change
+        function updateOutline() {
+            outlineAlgorithm.textContent = algorithmSelect.value;
+            outlineFrames.textContent = framesInput.value;
+            outlineReference.textContent = referenceStringInput.value;
+            const refArray = referenceStringInput.value.trim().split(/\s+/).filter(Boolean);
+            outlineLength.textContent = refArray.length;
+        }
+
+        algorithmSelect.addEventListener('change', updateOutline);
+        framesInput.addEventListener('input', updateOutline);
+        referenceStringInput.addEventListener('input', updateOutline);
+
+        // Reset form
+        resetBtn.addEventListener('click', () => {
+            algorithmSelect.value = 'FIFO';
+            framesInput.value = '3';
+            referenceStringInput.value = '7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1';
+            errorMessage.classList.add('hidden');
+            errorMessage.textContent = '';
+            updateOutline();
+        });
+
+        // Function to open the modal
+        function openModal() {
+            resultModal.style.display = 'flex';
+        }
+
+        // Function to close the modal
+        function closeModal() {
+            resultModal.style.display = 'none';
+        }
+
+        // Close modal when clicking the close button
+        closeModalBtn.addEventListener('click', closeModal);
+
+        // FIFO Algorithm
+        function fifoAlgorithm(referenceArray, frameCount) {
+            const frames = new Array(frameCount).fill(null);
+            const results = [];
+            let pageFaults = 0;
+            let framePointer = 0;
+            
+            for (let i = 0; i < referenceArray.length; i++) {
+                const page = referenceArray[i];
+                
+                // Clone the current state of frames
+                const currentFrames = [...frames];
+                
+                // Check if page is already in frames (hit)
+                if (frames.includes(page)) {
+                    results.push({
+                        page,
+                        frames: currentFrames,
+                        fault: false
+                    });
+                }
+                // Page fault
+                else {
+                    pageFaults++;
+                    frames[framePointer] = page;
+                    framePointer = (framePointer + 1) % frameCount;
+                    
+                    results.push({
+                        page,
+                        frames: currentFrames,
+                        fault: true,
+                        newFrame: page
+                    });
+                }
+            }
+            
+            return {
+                results,
+                pageFaults
+            };
+        }
+
+        // LRU Algorithm
+        function lruAlgorithm(referenceArray, frameCount) {
+            const frames = new Array(frameCount).fill(null);
+            const results = [];
+            let pageFaults = 0;
+            
+            // To keep track of when each page was last used
+            const lastUsed = {};
+            
+            for (let i = 0; i < referenceArray.length; i++) {
+                const page = referenceArray[i];
+                
+                // Clone the current state of frames
+                const currentFrames = [...frames];
+                
+                // Check if page is already in frames (hit)
+                if (frames.includes(page)) {
+                    results.push({
+                        page,
+                        frames: currentFrames,
+                        fault: false
+                    });
+                }
+                // Page fault
+                else {
+                    pageFaults++;
+                    
+                    // Find an empty frame or the least recently used
+                    const emptyIndex = frames.indexOf(null);
+                    
+                    if (emptyIndex !== -1) {
+                        frames[emptyIndex] = page;
+                    } else {
+                        // Find the least recently used page
+                        let lruPage = frames[0];
+                        let lruIndex = 0;
+                        
+                        for (let j = 1; j < frames.length; j++) {
+                            if (lastUsed[frames[j]] < lastUsed[lruPage]) {
+                                lruPage = frames[j];
+                                lruIndex = j;
+                            }
+                        }
+                        
+                        frames[lruIndex] = page;
+                    }
+                    
+                    results.push({
+                        page,
+                        frames: currentFrames,
+                        fault: true,
+                        newFrame: page
+                    });
+                }
+                
+                // Update the last used time for this page
+                lastUsed[page] = i;
+            }
+            
+            return {
+                results,
+                pageFaults
+            };
+        }
+
+        // Optimal Algorithm
+        function optimalAlgorithm(referenceArray, frameCount) {
+            const frames = new Array(frameCount).fill(null);
+            const results = [];
+            let pageFaults = 0;
+            
+            for (let i = 0; i < referenceArray.length; i++) {
+                const page = referenceArray[i];
+                
+                // Clone the current state of frames
+                const currentFrames = [...frames];
+                
+                // Check if page is already in frames (hit)
+                if (frames.includes(page)) {
+                    results.push({
+                        page,
+                        frames: currentFrames,
+                        fault: false
+                    });
+                }
+                // Page fault
+                else {
+                    pageFaults++;
+                    
+                    // Find an empty frame
+                    const emptyIndex = frames.indexOf(null);
+                    
+                    if (emptyIndex !== -1) {
+                        frames[emptyIndex] = page;
+                    } else {
+                        // Find the page that will not be used for the longest time in future
+                        const nextUseIndex = {};
+                        
+                        // Initialize with a large value
+                        for (let j = 0; j < frames.length; j++) {
+                            nextUseIndex[frames[j]] = Infinity;
+                        }
+                        
+                        // Find the next occurrence of each page in frames
+                        for (let j = i + 1; j < referenceArray.length; j++) {
+                            if (frames.includes(referenceArray[j]) && nextUseIndex[referenceArray[j]] === Infinity) {
+                                nextUseIndex[referenceArray[j]] = j;
+                            }
+                        }
+                        
+                        // Find the page with the furthest next use
+                        let furthestPage = frames[0];
+                        let furthestIndex = 0;
+                        
+                        for (let j = 1; j < frames.length; j++) {
+                            if (nextUseIndex[frames[j]] > nextUseIndex[furthestPage]) {
+                                furthestPage = frames[j];
+                                furthestIndex = j;
+                            }
+                        }
+                        
+                        frames[furthestIndex] = page;
+                    }
+                    
+                    results.push({
+                        page,
+                        frames: currentFrames,
+                        fault: true,
+                        newFrame: page
+                    });
+                }
+            }
+            
+            return {
+                results,
+                pageFaults
+            };
+        }
+
+        // Generate simulation results
+        generateBtn.addEventListener('click', () => {
+            // Validate inputs
+            const algorithm = algorithmSelect.value;
+            const frameCount = parseInt(framesInput.value);
+            const referenceString = referenceStringInput.value.trim();
+            
+            if (!referenceString) {
+                errorMessage.textContent = 'Please enter a reference string';
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+            
+            if (frameCount < 1 || frameCount > 10) {
+                errorMessage.textContent = 'Frame count should be between 1 and 10';
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+
+            errorMessage.classList.add('hidden');
+            
+            // Parse reference string
+            const referenceArray = referenceString.split(/\s+/).filter(Boolean);
+            
+            // Simulate algorithm
+            let simulationResult;
+            
+            switch (algorithm) {
+                case 'FIFO':
+                    simulationResult = fifoAlgorithm(referenceArray, frameCount);
+                    break;
+                case 'LRU':
+                    simulationResult = lruAlgorithm(referenceArray, frameCount);
+                    break;
+                case 'OPT':
+                    simulationResult = optimalAlgorithm(referenceArray, frameCount);
+                    break;
+                default:
+                    simulationResult = fifoAlgorithm(referenceArray, frameCount);
+            }
+            
+            // Calculate statistics
+            const totalPages = referenceArray.length;
+            const pageFaults = simulationResult.pageFaults;
+            const pageHits = totalPages - pageFaults;
+            const hitRatio = (pageHits / totalPages).toFixed(2);
+            const missRatio = (pageFaults / totalPages).toFixed(2);
+            
+            // Update modal content
+            modalAlgorithm.textContent = algorithm;
+            modalFrames.textContent = frameCount;
+            modalReference.textContent = referenceString;
+            modalFaults.textContent = `${pageFaults} (${((pageFaults / totalPages) * 100).toFixed(1)}%)`;
+            modalHitRatio.textContent = `${pageHits} (${((pageHits / totalPages) * 100).toFixed(1)}%)`;
+            
+            // Generate simulation table
+            generateSimulationTable(simulationResult.results, frameCount);
+            
+            // Open the modal
+            openModal();
+        });
+
+        // Generate simulation table
+        function generateSimulationTable(results, frameCount) {
+            // Create responsive table container
+            let tableHTML = `
+                <div class="overflow-x-auto">
+                <table class="simulation-table">
+                    <thead>
+                        <tr>
+                            <th>Ref</th>
+            `;
+            
+            // Add frame columns
+            for (let i = 0; i < frameCount; i++) {
+                tableHTML += `<th>F${i+1}</th>`;
+            }
+            
+            tableHTML += `<th>Status</th></tr></thead><tbody>`;
+            
+            // Add rows
+            for (let i = 0; i < results.length; i++) {
+                const row = results[i];
+                const rowClass = row.fault ? 'page-fault' : 'page-hit';
+                
+                tableHTML += `<tr class="${rowClass}">
+                    <td>${row.page}</td>
+                `;
+                
+                                        // Add frame cells
+                for (let j = 0; j < frameCount; j++) {
+                    // Highlight the newly added frame
+                    const isNewFrame = row.fault && row.newFrame === row.page && j === row.frames.indexOf(null);
+                    const cellStyle = isNewFrame ? 'font-bold' : '';
+                    tableHTML += `<td class="${cellStyle}">${row.frames[j] !== null ? row.frames[j] : '-'}</td>`;
+                }
+                
+                tableHTML += `<td>${row.fault ? 'Miss' : 'Hit'}</td></tr>`;
+            }
+            
+            tableHTML += `</tbody></table></div>`;
+            
+            // Add summary stats at the bottom
+            tableHTML += `
+                <div class="mt-4 text-sm grid grid-cols-2 gap-2">
+                    <div>Total References: <span class="font-bold">${results.length}</span></div>
+                    <div>Page Faults: <span class="font-bold">${results.filter(r => r.fault).length}</span></div>
+                    <div>Page Hits: <span class="font-bold">${results.filter(r => !r.fault).length}</span></div>
+                    <div>Fault Rate: <span class="font-bold">${((results.filter(r => r.fault).length / results.length) * 100).toFixed(1)}%</span></div>
+                </div>
+            `;
+            
+            // Insert table into container
+            simulationTableContainer.innerHTML = tableHTML;
+        }
+
+        // Initialize with default values
+        updateOutline();
+    </script>
+</body>
+</html>
+        
+                    
